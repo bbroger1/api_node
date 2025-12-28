@@ -21,10 +21,14 @@ app.use(apiLimiter);
 // 3. Rotas
 app.use(routes);
 
-// 4. Sincronização do Banco
-db.sync()
-  .then(() => console.log("PostgreSQL Conectado e Sincronizado"))
-  .catch((err) => console.error("Erro ao sincronizar banco:", err));
+// 4. Testar Conexão com o Banco (Sem sincronizar tabelas)
+db.authenticate()
+  .then(() =>
+    console.log(
+      "🚀 Conexão com PostgreSQL estabelecida com sucesso via Sequelize."
+    )
+  )
+  .catch((err) => console.error("❌ Erro ao conectar ao banco de dados:", err));
 
 // 5. Middleware de Erro Global (Sempre por último)
 app.use((err, req, res, next) => {
@@ -32,4 +36,4 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Erro interno no servidor." });
 });
 
-module.exports = app; // Exportamos o app para o arquivo de inicialização do servidor (server.js)
+module.exports = app;

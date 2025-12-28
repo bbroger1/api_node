@@ -1,60 +1,73 @@
-const Produto = require("../models/Produto");
+const { Produto, Fornecedor, Usuario } = require("../models");
 
 module.exports = {
-  // Listar todos (GET)
   async listar(req, res) {
     try {
-      const produtos = await Produto.findAll();
+      const produtos = await Produto.findAll({
+        include: [
+          {
+            model: Fornecedor,
+            as: "fornecedor",
+            attributes: ["nome_fantasia"],
+          },
+          { model: Usuario, as: "autor_produto", attributes: ["nome"] },
+        ],
+      });
       return res.json(produtos);
-    } catch (e) {
+    } catch (error) {
       return res.status(500).json({ error: "Erro ao buscar produtos." });
     }
   },
 
-  // Criar (POST)
   async criar(req, res) {
     try {
-      const { nome, preco, descricao } = req.body;
-      const produto = await Produto.create({ nome, preco, descricao });
+      const { nome, preco, descricao, fornecedor_id } = req.body;
+      const produto = await Produto.create({
+        nome,
+        preco,
+        descricao,
+        fornecedor_id,
+        usuario_id: req.usuarioId, // Vem do authMiddleware
+      });
       return res.status(201).json(produto);
-    } catch (e) {
-        console.log("Erro salvando produto: ", e);
-      return res.status(500).json({ error: "Erro ao salvar produto." });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: "Erro ao cadastrar produto." });
     }
   },
 
-  // Atualizar (PUT)
   async atualizar(req, res) {
     try {
       const { id } = req.params;
-      const { nome, preco, descricao } = req.body;
+      const { nome, preco, descricao, fornecedor_id } = req.body;
 
       const [atualizado] = await Produto.update(
-        { nome, preco, descricao },
+        { nome, preco, descricao, fornecedor_id },
         { where: { id } }
       );
 
-      if (!atualizado)
+      if (!atualizado) {
         return res.status(404).json({ error: "Produto não encontrado." });
+      }
 
       return res.json({ message: "Produto atualizado com sucesso." });
-    } catch (e) {
-      return res.status(500).json({ error: "Erro ao atualizar." });
+    } catch (error) {
+      return res.status(500).json({ error: "Erro ao atualizar produto." });
     }
   },
 
-  // Deletar (DELETE)
   async deletar(req, res) {
     try {
       const { id } = req.params;
       const deletado = await Produto.destroy({ where: { id } });
 
-      if (!deletado)
+      if (!deletado) {
         return res.status(404).json({ error: "Produto não encontrado." });
+      }
 
       return res.json({ message: "Produto removido." });
-    } catch (e) {
-      return res.status(500).json({ error: "Erro ao deletar." });
+    } catch (error) {
+      return res.status(500).json({ error: "Erro ao deletar produto." });
     }
   },
 };
